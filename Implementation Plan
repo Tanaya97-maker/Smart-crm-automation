@@ -1,0 +1,80 @@
+# Implementation Plan - Smart CRM Automation
+
+## 1. Objective
+Build Customer Data Management + Order Tracking automation for small e-commerce stores using WooCommerce + Make + Google Sheets.
+
+## 2. Problem Statement
+- Manual order copying = errors, delays
+- Duplicate customers created for same email
+- Multi-product orders show only 1st product in sheet
+- No automatic customer communication
+
+## 3. Architecture
+Customer -> WooCommerce (InstaWP) -> Make.com -> Google Sheets (Orders + Customers) + Gmail
+
+Components:
+- WooCommerce: Source of truth for Orders
+- Make.com: Orchestrator / Agentic Workflow
+- Google Sheets: Lightweight CRM Database
+- Gmail: Notification Layer
+
+## 4. Implementation Steps
+
+### Phase 1 
+- Create WooCommerce store on InstaWP
+- Add products: Lips gloss, Kajal, etc.
+- Create Google Sheet "CRM" with 2 tabs: Orders, Customers
+- Add headers as per README Data Model
+
+### Phase 2 - Automation 
+Modules in Make:
+1. WooCommerce - Watch Orders (Trigger)
+2. WooCommerce - Get an Order (Get full billing + lineItems)
+3. Google Sheets - Add Row - Orders 
+4. Google Sheets - Search Rows - Customers (Search by Email) 
+5. Router - Duplicate Logic
+6. Gmail - Send Email
+
+### Phase 3 - Deduplication 
+Why Router + Fallback?
+If Search returns 0 bundles, Make stops. Filter __IMTLENGTH__ = 0 never runs.
+Fallback route is the only correct way to handle "Not Found".
+
+Route 1 - Found:
+Filter: Total bundles > 0
+Action: Update a Row
+Row Number: {{4.__ROW_NUMBER__}}
+Total Orders: {{sum(total Orders; 1)}}
+Total Spent: {{sum(total Spent; total)}}
+Status: Returning Customer
+
+Route 2 - Fallback (Not Found):
+Action: Add a Row
+Total Orders: 1
+Total Spent: {{total}}
+Status: New customer
+
+### Phase 4 - Testing 
+- Order Test: 2 products, verify joined string
+- Duplicate Test: Same email twice, verify no duplicate, Total Orders increments
+- New Customer Test: New email, verify new row
+
+### Phase 5 - Submission 
+README, Blueprint JSON, Demo Video 2 min, Screenshots, GitHub Repo
+
+## 5. Assumptions
+- Email is unique key for customer
+- Google Sheets used as CRM for hackathon
+
+
+## 6. AI Tool Usage
+Used Meta AI for:
+- Debugging Make blueprint JSON
+- Fixing lineItems[] array mapping (Order 35 bug)
+- Designing Router + Fallback duplicate logic
+- Generating test cases and documentation
+
+## 7. Risks & Mitigations
+- InstaWP deletes after 24h -> Mitigation: Screenshots + Video proof
+- Make 0 bundles stops flow -> Mitigation: Fallback Route
+- Array mapping drops items -> Mitigation: join(map()) formula
